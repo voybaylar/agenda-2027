@@ -14,7 +14,7 @@
 .plus{width:36px;height:36px;border-radius:50%;padding:0;font-size:22px;flex:none}
 .item{border-top:1px solid var(--soft);padding:4px 0}.item input,.goal input{border:0;background:none}
 .hero{text-align:center;padding:22px;border-radius:24px;background:linear-gradient(160deg,var(--soft),var(--card));border:1px solid var(--line);margin-bottom:14px}.hero b{display:block;font:600 56px Georgia,serif}
-.goal{box-shadow:0 4px 14px #0000000d;border-left:5px solid var(--line)}.goal .done{font-style:italic}.pega{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;font-size:24px;padding:4px 6px;color:var(--mute)}.goal.arr{outline:2px solid var(--line);opacity:.85}
+.goal{box-shadow:0 4px 14px #0000000d;border-left:5px solid var(--line)}.goal .done{font-style:italic}.pega{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;font-size:24px;padding:4px 6px;color:var(--mute)}.pincel{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;padding:0;font-size:22px;border:1px solid var(--line);background:var(--card);box-shadow:0 4px 14px #0003}.goal.arr{outline:2px solid var(--line);opacity:.85}
 *{box-sizing:inherit}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,system-ui,sans-serif}
 main{max-width:520px;margin:auto;padding:16px 14px 90px}
@@ -51,7 +51,7 @@ const base=()=>[["🍬","Sem doces"],["🥗","Dieta"],["🏋️","Treino"],["�
 let S={habits:M.map(base),marks:{},fin:M.map(()=>({e:[],s:[],g:[]})),goals:[],cfg:{name:"",tema:"light",ini:0,cur:"BRL"}};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S=s}catch(e){}
 let book=null;
-const mig=()=>{S.books=S.books||[];S.books.forEach(b=>{if(b.mes===undefined)b.mes=b.fim?String(+b.fim.slice(5,7)-1):"";delete b.ini;delete b.fim});S.fin=S.fin.map(f=>f.rows?Object.fromEntries(["e","s","g"].map(t=>[t,f.rows.filter(r=>r[t]).map(r=>({d:r.d||"",v:r[t]}))])):f)};
+const mig=()=>{S.goals.forEach(g=>{if(g.e)g.t=g.e+" "+g.t;delete g.e});S.books=S.books||[];S.books.forEach(b=>{if(b.mes===undefined)b.mes=b.fim?String(+b.fim.slice(5,7)-1):"";delete b.ini;delete b.fim});S.fin=S.fin.map(f=>f.rows?Object.fromEntries(["e","s","g"].map(t=>[t,f.rows.filter(r=>r[t]).map(r=>({d:r.d||"",v:r[t]}))])):f)};
 mig();let add=null;
 const now=new Date(),in27=now.getFullYear()==2027;
 let tab="hoje",day=in27?new Date(2027,now.getMonth(),now.getDate()):new Date(2027,0,1),mon=day.getMonth(),open=null,msg="",arm=false;
@@ -82,9 +82,10 @@ const sec=(t,nome,ph)=>`<div class="row" style="margin-top:18px"><h2 class="grow
 return `<h1>Finanças</h1><select data-mon aria-label="Mês">${M.map((n,i)=>`<option value="${i}" ${i==mon?"selected":""}>${n} 2027</option>`).join("")}</select>
 <div class="card" style="margin-top:10px"><span class="mute">Quanto sobrou</span><div style="font-size:30px;font-weight:700">${money(e-s-g)}</div><div class="bar row" style="gap:2px"><i style="width:${pc(s)}%"></i><i style="width:${pc(g)}%;opacity:.45"></i></div><div class="mute">Barra: gasto (forte) e guardado (claro)</div></div>
 ${sec("e","Entradas","Ex: mesada")}${sec("s","Saídas","Com o que gastou")}${sec("g","Dinheiro guardado","Ex: cofrinho")}`}
+let edita=false;
 function metas(){const n=S.goals.length,f=S.goals.filter(g=>g.ok).length;
-const lista=(ok,t)=>{const l=S.goals.map((g,i)=>[g,i]).filter(x=>!!x[0].ok==ok);return l.length?`<h2>${t}</h2><div class="lista">`+l.map(([g,i])=>`<div class="card row goal" data-k="${i}"><span class="pega" title="Segure e arraste">≡</span>${btn("meta",i,g.ok?"✓":"","o"+(g.ok?" on":""))}<input style="width:42px;font-size:22px" aria-label="Emoji" placeholder="+" data-ge="${i}" value="${esc(g.e)}"><input aria-label="Meta" class="grow ${g.ok?"done":""}" data-g="${i}" value="${esc(g.t)}">${btn("delg",i,"✕")}</div>`).join("")+"</div>":""};
-return `<div class="hero"><span>Minhas metas</span><b>2027</b><div class="mute">${f} de ${n} conquistadas</div><div class="bar"><i style="width:${n?f/n*100:0}%"></i></div></div><div class="row"><input id="ng" class="grow" placeholder="Qual é o próximo sonho?" aria-label="Nova meta">${btn("addg",0,"+","plus")}</div>${lista(false,"Em andamento")}${lista(true,"Conquistadas")}`}
+const lista=(ok,t)=>{const l=S.goals.map((g,i)=>[g,i]).filter(x=>!!x[0].ok==ok);return l.length?`<h2>${t}</h2><div class="lista">`+l.map(([g,i])=>`<div class="card row goal" data-k="${i}">${edita?`<span class="pega" title="Segure e arraste">≡</span><input aria-label="Meta" class="grow" data-g="${i}" value="${esc(g.t)}">${btn("delg",i,"✕")}`:`${btn("meta",i,g.ok?"✓":"","o"+(g.ok?" on":""))}<span class="grow ${g.ok?"done":""}">${esc(g.t)}</span>`}</div>`).join("")+"</div>":""};
+return `<div class="hero"><span>Minhas metas</span><b>2027</b><div class="mute">${f} de ${n} conquistadas</div><div class="bar"><i style="width:${n?f/n*100:0}%"></i></div></div>${edita?`<div class="row"><input id="ng" class="grow" placeholder="Qual é o próximo sonho?" aria-label="Nova meta">${btn("addg",0,"+","plus")}</div>`:n?"":'<p class="mute">Toque no pincel para criar sua primeira meta.</p>'}${lista(false,"Em andamento")}${lista(true,"Conquistadas")}<button data-a="edita" class="pincel" aria-label="${edita?"Concluir edição":"Editar metas"}">${edita?"✓":"🖌️"}</button>`}
 function retro(L){if(!L.length)return"";const B=L.map(x=>x[0]),pg=B.reduce((a,b)=>a+(+b.pag||0),0),cp=B.filter(b=>+b.pag),maior=[...cp].sort((a,b)=>b.pag-a.pag)[0];
 const top=f=>{const c={};B.forEach(b=>{const v=(b[f]||"").trim();if(v)c[v]=(c[v]||0)+1});const max=Math.max(0,...Object.values(c));return Object.keys(c).filter(x=>c[x]==max).join(", ")||"—"};
 const por=M.map((_,i)=>B.filter(b=>b.mes==i).length),mx=Math.max(...por);
@@ -117,7 +118,7 @@ if(a=="abre")add=v;
 if(a=="addr"){const d=$("#nd").value.trim(),val=$("#nv").value.trim();if(!num(val))return $("#nv").focus();F[v].push({d,v:val});add=null}
 if(a=="delr"){const[t,i]=v.split(":");F[t].splice(i,1)}
 if(a=="addg"){const t=$("#ng").value.trim();if(!t)return $("#ng").focus();S.goals.push({t})}if(a=="delg")S.goals.splice(v,1);if(a=="meta")S.goals[v].ok=!S.goals[v].ok;
-if(a=="tab")book=null;if(a=="livro")book=+v;if(a=="cancela")book=null;
+if(a=="tab"){book=null;edita=false}if(a=="edita")edita=!edita;if(a=="livro")book=+v;if(a=="cancela")book=null;
 if(a=="dell"){S.books.splice(v,1);book=null}
 if(a=="salvar"){const g=id=>$("#"+id).value.trim(),o={nome:g("ln"),autora:g("la"),saga:$("#sg").checked?g("sn"):"",genero:g("lg"),pag:g("lp"),fmt:g("lf"),mes:g("lm")};if(!o.nome)return $("#ln").focus();if(book<0)S.books.push(o);else S.books[book]=o;book=null}
 if(a=="gerar"){const t=JSON.stringify(S);$("#bk").value=t;$("#bk").select();try{navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}return}
